@@ -26,11 +26,7 @@ export default function NavBar() {
           </>
         )}
         {token && role === 'doctor' && (
-          <>
-            <Link to="/doctor">Doctor Panel</Link>
-            <Link to="/book">Book Appointment</Link>
-            <Link to="/my-appointments">My Appointments</Link>
-          </>
+          <Link to="/doctor">Doctor Panel</Link>
         )}
         {token && role !== 'patient' && role !== 'doctor' && (
           <>

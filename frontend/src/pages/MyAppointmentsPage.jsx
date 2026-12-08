@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 const API_URL = import.meta.env.VITE_API_URL;
 
 export default function MyAppointmentsPage() {
-  const { token, logout } = useAuth();
+  const { token, role, logout } = useAuth();
   const navigate = useNavigate();
 
   const [appointments, setAppointments] = useState([]);
@@ -17,6 +17,11 @@ export default function MyAppointmentsPage() {
   const [visitTypeFilter, setVisitTypeFilter] = useState('All');
 
   useEffect(() => {
+    if (role === 'doctor') {
+      navigate('/doctor', { replace: true });
+      return;
+    }
+
     const fetchAppointments = async () => {
       setLoading(true);
       setError('');
@@ -47,7 +52,7 @@ export default function MyAppointmentsPage() {
     };
 
     fetchAppointments();
-  }, [token, logout, navigate]);
+  }, [token, role, logout, navigate]);
 
   const handleCancel = async (appointmentNo) => {
     const target = appointments.find((a) => a.appointmentNo === appointmentNo);
