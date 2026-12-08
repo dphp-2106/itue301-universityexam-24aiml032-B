@@ -4,7 +4,7 @@ const User = require('../models/User');
 
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, email, password, phone } = req.body || {};
 
     if (!password || typeof password !== 'string' || password.length < 6) {
       return res.status(400).json({
