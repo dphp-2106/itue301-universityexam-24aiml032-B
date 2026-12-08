@@ -4,7 +4,7 @@ const { ALLOWED_TIME_SLOTS } = require('../models/Appointment');
 const ALLOWED_VISIT_TYPES = ['in-person', 'video'];
 
 const validateAppointment = (req, res, next) => {
-  const { doctorId, date, timeSlot, visitType } = req.body;
+  const { doctorId, date, timeSlot, visitType } = req.body || {};
 
   if (!doctorId || !mongoose.isValidObjectId(doctorId)) {
     return res.status(400).json({
