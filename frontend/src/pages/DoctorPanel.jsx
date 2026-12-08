@@ -28,7 +28,7 @@ const formatDateDDMMYYYY = (dateValue) => {
 };
 
 export default function DoctorPanel() {
-  const { token, role, user, logout } = useAuth();
+  const { token, role, user, logout, requestLogout } = useAuth();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('appointments');
@@ -191,10 +191,7 @@ export default function DoctorPanel() {
           <button
             type="button"
             className="sidebar-btn sidebar-btn--logout"
-            onClick={() => {
-              logout();
-              navigate('/');
-            }}
+            onClick={requestLogout}
           >
             Logout
           </button>

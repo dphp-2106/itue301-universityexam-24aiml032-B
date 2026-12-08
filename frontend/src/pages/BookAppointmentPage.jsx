@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -17,9 +17,14 @@ const ALLOWED_TIME_SLOTS = [
 export default function BookAppointmentPage() {
   const { token, logout } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const preselectedDoctorId = searchParams.get('doctorId') || '';
 
   const [doctors, setDoctors] = useState([]);
   const [doctorsLoading, setDoctorsLoading] = useState(true);
+
+  const [doctorSearch, setDoctorSearch] = useState('');
+  const [specializationFilter, setSpecializationFilter] = useState('All');
 
   const [doctorId, setDoctorId] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -38,8 +43,13 @@ export default function BookAppointmentPage() {
         const data = await res.json();
         if (res.ok && Array.isArray(data.doctors)) {
           setDoctors(data.doctors);
-          const firstAvailable = data.doctors.find((d) => d.isAvailable);
-          if (firstAvailable) {
+          const preselected = data.doctors.find(
+            (d) => d._id === preselectedDoctorId && d.isAvailable && !d.onLeave
+          );
+          const firstAvailable = data.doctors.find((d) => d.isAvailable && !d.onLeave);
+          if (preselected) {
+            setDoctorId(preselected._id);
+          } else if (firstAvailable) {
             setDoctorId(firstAvailable._id);
           } else if (data.doctors.length > 0) {
             setDoctorId(data.doctors[0]._id);
@@ -53,7 +63,30 @@ export default function BookAppointmentPage() {
     };
 
     fetchDoctors();
-  }, []);
+  }, [preselectedDoctorId]);
+
+  const specializations = [
+    'All',
+    ...Array.from(new Set(doctors.map((d) => d.specialization).filter(Boolean))),
+  ];
+
+  const filteredDoctors = doctors.filter((doc) => {
+    const q = doctorSearch.trim().toLowerCase();
+    if (
+      q &&
+      !doc.name?.toLowerCase().includes(q) &&
+      !doc.specialization?.toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    if (
+      specializationFilter !== 'All' &&
+      doc.specialization !== specializationFilter
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   // Derived during render from selected doctor and visitType (not stored in separate state)
   const selectedDoctor = doctors.find((d) => d._id === doctorId);
@@ -62,6 +95,11 @@ export default function BookAppointmentPage() {
       ? Math.round(selectedDoctor.consultationFee * 0.8)
       : selectedDoctor.consultationFee
     : 0;
+
+  const doctorSlots =
+    selectedDoctor?.availableSlots?.length > 0
+      ? selectedDoctor.availableSlots
+      : ALLOWED_TIME_SLOTS;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -118,6 +156,31 @@ export default function BookAppointmentPage() {
           </div>
         )}
 
+        <div className="form-row doctor-section">
+          <label className="form__field">
+            <span>Search Doctor</span>
+            <input
+              type="search"
+              placeholder="Search by doctor name..."
+              value={doctorSearch}
+              onChange={(e) => setDoctorSearch(e.target.value)}
+            />
+          </label>
+          <label className="form__field">
+            <span>Filter by Specialization</span>
+            <select
+              value={specializationFilter}
+              onChange={(e) => setSpecializationFilter(e.target.value)}
+            >
+              {specializations.map((sp) => (
+                <option key={sp} value={sp}>
+                  {sp}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
         <form onSubmit={handleSubmit} className="form">
           <label className="form__field">
             <span>Doctor</span>
@@ -130,14 +193,33 @@ export default function BookAppointmentPage() {
               <option value="" disabled>
                 Select a doctor
               </option>
-              {doctors.map((doc) => (
-                <option key={doc._id} value={doc._id} disabled={!doc.isAvailable}>
-                  {doc.name} — {doc.specialization} (₹{doc.consultationFee})
-                  {!doc.isAvailable ? ' [Unavailable]' : ''}
-                </option>
-              ))}
+              {filteredDoctors.map((doc) => {
+                const isAvail = doc.isAvailable && !doc.onLeave;
+                return (
+                  <option key={doc._id} value={doc._id} disabled={!isAvail}>
+                    {doc.name} — {doc.specialization} (₹{doc.consultationFee})
+                    {!isAvail ? ' [Unavailable]' : ''}
+                  </option>
+                );
+              })}
             </select>
           </label>
+
+          {selectedDoctor && (
+            <div className="patient-meta">
+              <div>
+                <strong>Specialization:</strong> {selectedDoctor.specialization} |{' '}
+                <strong>Status:</strong>{' '}
+                {selectedDoctor.isAvailable && !selectedDoctor.onLeave
+                  ? 'Available'
+                  : 'Unavailable'}
+              </div>
+              <div>
+                <strong>Working Days:</strong>{' '}
+                {(selectedDoctor.workingDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']).join(', ')}
+              </div>
+            </div>
+          )}
 
           <label className="form__field">
             <span>Date</span>
@@ -157,7 +239,7 @@ export default function BookAppointmentPage() {
               onChange={(e) => setTimeSlot(e.target.value)}
               required
             >
-              {ALLOWED_TIME_SLOTS.map((slot) => (
+              {doctorSlots.map((slot) => (
                 <option key={slot} value={slot}>
                   {slot}
                 </option>

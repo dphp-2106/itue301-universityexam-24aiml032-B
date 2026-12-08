@@ -1,10 +1,13 @@
 import { Component, Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import NavBar from './components/NavBar';
+import PatientLayout from './components/PatientLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import BookAppointmentPage from './pages/BookAppointmentPage';
 import MyAppointmentsPage from './pages/MyAppointmentsPage';
+import PatientDashboard from './pages/PatientDashboard';
+import FindDoctorsPage from './pages/FindDoctorsPage';
+import PatientProfilePage from './pages/PatientProfilePage';
 
 const DoctorPanel = lazy(() => import('./pages/DoctorPanel'));
 const AdminPanel = lazy(() => import('./pages/AdminPanel'));
@@ -34,17 +37,31 @@ class RouteErrorBoundary extends Component {
 export default function App() {
   return (
     <>
-      <NavBar />
+      <header className="brand-header">
+        <span className="brand-header__title">MediSlot</span>
+      </header>
       <main className="main-content">
         <RouteErrorBoundary>
           <Suspense fallback={<p className="loading-text">Loading doctor tools…</p>}>
             <Routes>
               <Route path="/" element={<LoginPage />} />
               <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute requiredRole="patient">
+                    <PatientLayout>
+                      <PatientDashboard />
+                    </PatientLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/book"
                 element={
                   <ProtectedRoute>
-                    <BookAppointmentPage />
+                    <PatientLayout>
+                      <BookAppointmentPage />
+                    </PatientLayout>
                   </ProtectedRoute>
                 }
               />
@@ -52,7 +69,29 @@ export default function App() {
                 path="/my-appointments"
                 element={
                   <ProtectedRoute>
-                    <MyAppointmentsPage />
+                    <PatientLayout>
+                      <MyAppointmentsPage />
+                    </PatientLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/doctors"
+                element={
+                  <ProtectedRoute requiredRole="patient">
+                    <PatientLayout>
+                      <FindDoctorsPage />
+                    </PatientLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute requiredRole="patient">
+                    <PatientLayout>
+                      <PatientProfilePage />
+                    </PatientLayout>
                   </ProtectedRoute>
                 }
               />

@@ -20,7 +20,7 @@ export default function NavBar() {
                 ? '/doctor'
                 : role === 'admin'
                   ? '/admin'
-                  : '/my-appointments'
+                  : '/dashboard'
               : '/'
           }
         >
@@ -31,8 +31,11 @@ export default function NavBar() {
         {!token && <Link to="/">Login</Link>}
         {token && role === 'patient' && (
           <>
+            <Link to="/dashboard">Dashboard</Link>
             <Link to="/book">Book Appointment</Link>
             <Link to="/my-appointments">My Appointments</Link>
+            <Link to="/doctors">Find Doctors</Link>
+            <Link to="/profile">Profile</Link>
           </>
         )}
         {token && role === 'doctor' && (

@@ -25,7 +25,7 @@ const formatDateDDMMYYYY = (dateValue) => {
 };
 
 export default function AdminPanel() {
-  const { token, role, user, login, logout } = useAuth();
+  const { token, role, user, login, logout, requestLogout } = useAuth();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -87,15 +87,11 @@ export default function AdminPanel() {
     availableSlots: ALL_SLOTS,
   });
 
-  // Profile & password
+  // Profile
   const [profileForm, setProfileForm] = useState({
     name: user?.name || '',
     email: user?.email || '',
     phone: user?.phone || '',
-  });
-  const [passwordForm, setPasswordForm] = useState({
-    currentPassword: '',
-    newPassword: '',
   });
 
   const apiFetch = useCallback(
@@ -304,26 +300,6 @@ export default function AdminPanel() {
     }
   };
 
-  const handleResetDoctorPassword = async (doc) => {
-    const newPassword = window.prompt(
-      `Enter a new password (min 6 characters) for ${doc.name}:`
-    );
-    if (!newPassword) return;
-    if (newPassword.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
-    try {
-      const data = await apiFetch(`/admin/doctors/${doc._id}/reset-password`, {
-        method: 'PATCH',
-        body: JSON.stringify({ newPassword }),
-      });
-      showNotice(data.message || `Password reset for ${doc.name}.`);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
   // Appointment handlers
   const handleCancelAppointment = async (appt) => {
     if (!window.confirm(`Cancel appointment ${appt.appointmentNo}?`)) return;
@@ -419,20 +395,6 @@ export default function AdminPanel() {
     }
   };
 
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-    try {
-      await apiFetch('/admin/change-password', {
-        method: 'PATCH',
-        body: JSON.stringify(passwordForm),
-      });
-      setPasswordForm({ currentPassword: '', newPassword: '' });
-      showNotice('Password changed successfully.');
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
   const handleSaveSettings = async (e) => {
     e.preventDefault();
     try {
@@ -514,10 +476,7 @@ export default function AdminPanel() {
           <button
             type="button"
             className="sidebar-btn sidebar-btn--logout"
-            onClick={() => {
-              logout();
-              navigate('/');
-            }}
+            onClick={requestLogout}
           >
             Logout
           </button>
@@ -997,13 +956,6 @@ export default function AdminPanel() {
                           onClick={() => handleViewDoctorHistory(d)}
                         >
                           History
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn--sm btn--secondary"
-                          onClick={() => handleResetDoctorPassword(d)}
-                        >
-                          Reset Password
                         </button>
                         {d.isActive !== false && (
                           <button
@@ -1580,84 +1532,47 @@ export default function AdminPanel() {
         {!loading && activeTab === 'profile' && (
           <div>
             <h2 className="section-heading">My Profile</h2>
-            <div className="form-row">
-              <div className="card doctor-section">
-                <h3>Edit Admin Profile</h3>
-                <form onSubmit={handleSaveProfile} className="form">
-                  <label className="form__field">
-                    <span>Name</span>
-                    <input
-                      type="text"
-                      value={profileForm.name}
-                      onChange={(e) =>
-                        setProfileForm({ ...profileForm, name: e.target.value })
-                      }
-                      required
-                    />
-                  </label>
-                  <label className="form__field">
-                    <span>Email</span>
-                    <input
-                      type="email"
-                      value={profileForm.email}
-                      onChange={(e) =>
-                        setProfileForm({ ...profileForm, email: e.target.value })
-                      }
-                      required
-                    />
-                  </label>
-                  <label className="form__field">
-                    <span>Phone</span>
-                    <input
-                      type="tel"
-                      pattern="\d{10}"
-                      value={profileForm.phone}
-                      onChange={(e) =>
-                        setProfileForm({ ...profileForm, phone: e.target.value })
-                      }
-                      required
-                    />
-                  </label>
-                  <button type="submit" className="btn btn--primary">
-                    Update Profile
-                  </button>
-                </form>
-              </div>
-
-              <div className="card doctor-section">
-                <h3>Change Password</h3>
-                <form onSubmit={handleChangePassword} className="form">
-                  <label className="form__field">
-                    <span>Current Password</span>
-                    <input
-                      type="password"
-                      value={passwordForm.currentPassword}
-                      onChange={(e) =>
-                        setPasswordForm({
-                          ...passwordForm,
-                          currentPassword: e.target.value,
-                        })
-                      }
-                      required
-                    />
-                  </label>
-                  <label className="form__field">
-                    <span>New Password (min 6 chars)</span>
-                    <input
-                      type="password"
-                      minLength={6}
-                      value={passwordForm.newPassword}
-                      onChange={(e) =>
-                        setPasswordForm({ ...passwordForm, newPassword: e.target.value })
-                      }
-                      required
-                    />
-                  </label>
-                  <button type="submit" className="btn btn--primary">
-                    Change Password
-                  </button>
-                </form>
-              </div>
+            <div className="card doctor-section">
+              <h3>Edit Admin Profile</h3>
+              <form onSubmit={handleSaveProfile} className="form">
+                <label className="form__field">
+                  <span>Name</span>
+                  <input
+                    type="text"
+                    value={profileForm.name}
+                    onChange={(e) =>
+                      setProfileForm({ ...profileForm, name: e.target.value })
+                    }
+                    required
+                  />
+                </label>
+                <label className="form__field">
+                  <span>Email</span>
+                  <input
+                    type="email"
+                    value={profileForm.email}
+                    onChange={(e) =>
+                      setProfileForm({ ...profileForm, email: e.target.value })
+                    }
+                    required
+                  />
+                </label>
+                <label className="form__field">
+                  <span>Phone</span>
+                  <input
+                    type="tel"
+                    pattern="\d{10}"
+                    value={profileForm.phone}
+                    onChange={(e) =>
+                      setProfileForm({ ...profileForm, phone: e.target.value })
+                    }
+                    required
+                  />
+                </label>
+                <button type="submit" className="btn btn--primary">
+                  Update Profile
+                </button>
+              </form>
             </div>
           </div>
         )}

@@ -56,7 +56,7 @@ export default function LoginPage() {
       } else if (data.user.role === 'admin') {
         navigate('/admin');
       } else {
-        navigate('/my-appointments');
+        navigate('/dashboard');
       }
     } catch {
       setError('Unable to reach the server. Please try again.');
