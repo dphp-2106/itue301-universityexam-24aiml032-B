@@ -9,6 +9,7 @@ const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
 const doctorRoutes = require('./routes/doctorRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 // Register event listeners once at server startup
 require('./listeners/reminderListener');
@@ -22,6 +23,7 @@ app.use(requestLogger);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/doctors', doctorRoutes);
 app.use('/api/v1/appointments', appointmentRoutes);
+app.use('/api/v1/admin', adminRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

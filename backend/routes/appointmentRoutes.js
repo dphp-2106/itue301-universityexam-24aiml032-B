@@ -2,6 +2,8 @@ const express = require('express');
 const {
   bookAppointment,
   getMyAppointments,
+  getDoctorAppointments,
+  getAllAppointments,
   cancelAppointment,
   updateAppointmentStatus,
 } = require('../controllers/appointmentController');
@@ -11,6 +13,8 @@ const validateAppointment = require('../middleware/validateAppointment');
 
 const router = express.Router();
 
+router.get('/', authGuard, authorize('doctor', 'admin'), getAllAppointments);
+router.get('/doctor', authGuard, authorize('doctor'), getDoctorAppointments);
 router.post('/', authGuard, authorize('patient'), validateAppointment, bookAppointment);
 router.get('/my', authGuard, authorize('patient'), getMyAppointments);
 router.patch('/:id/cancel', authGuard, cancelAppointment);

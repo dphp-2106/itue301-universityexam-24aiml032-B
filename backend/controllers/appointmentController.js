@@ -25,10 +25,21 @@ const bookAppointment = async (req, res, next) => {
     const { doctorId, date, timeSlot, visitType = 'in-person' } = req.body;
 
     const doctor = await Doctor.findById(doctorId);
-    if (!doctor || !doctor.isAvailable) {
+    if (!doctor || !doctor.isAvailable || doctor.onLeave || doctor.isActive === false) {
       return res.status(400).json({
         success: false,
         message: 'Selected doctor does not exist or is currently unavailable.',
+      });
+    }
+
+    if (
+      Array.isArray(doctor.availableSlots) &&
+      doctor.availableSlots.length > 0 &&
+      !doctor.availableSlots.includes(timeSlot)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Selected time slot is not available for this doctor.',
       });
     }
 
@@ -102,6 +113,58 @@ const getMyAppointments = async (req, res, next) => {
   }
 };
 
+const getDoctorAppointments = async (req, res, next) => {
+  try {
+    const doctor = await Doctor.findOne({ userId: req.user.id });
+    if (!doctor) {
+      return res.status(403).json({
+        success: false,
+        message: 'No doctor profile is linked to this account.',
+      });
+    }
+
+    const appointments = await Appointment.find({ doctorId: doctor._id })
+      .populate('patientId', 'name email phone')
+      .populate('doctorId', 'name specialization')
+      .sort({ date: -1, timeSlot: 1 });
+
+    return res.status(200).json({
+      success: true,
+      appointments,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getAllAppointments = async (req, res, next) => {
+  try {
+    const filter = {};
+    if (req.user.role === 'doctor') {
+      const ownDoctor = await Doctor.findOne({ userId: req.user.id });
+      if (!ownDoctor) {
+        return res.status(403).json({
+          success: false,
+          message: 'No doctor profile is linked to this account.',
+        });
+      }
+      filter.doctorId = ownDoctor._id;
+    }
+
+    const appointments = await Appointment.find(filter)
+      .sort({ date: -1, createdAt: -1 })
+      .populate('doctorId', 'name specialization')
+      .populate('patientId', 'name email phone');
+
+    return res.status(200).json({
+      success: true,
+      appointments,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const cancelAppointment = async (req, res, next) => {
   try {
     const appointment = await Appointment.findById(req.params.id).populate(
@@ -114,6 +177,16 @@ const cancelAppointment = async (req, res, next) => {
         success: false,
         message: 'Appointment not found.',
       });
+    }
+
+    if (req.user.role === 'doctor') {
+      const ownDoctor = await Doctor.findOne({ userId: req.user.id });
+      if (!ownDoctor || appointment.doctorId?._id.toString() !== ownDoctor._id.toString()) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied. You can only update your own assigned appointments.',
+        });
+      }
     }
 
     if (appointment.patientId.toString() !== req.user.id) {
@@ -156,6 +229,16 @@ const updateAppointmentStatus = async (req, res, next) => {
       });
     }
 
+    if (req.user.role === 'doctor') {
+      const ownDoctor = await Doctor.findOne({ userId: req.user.id });
+      if (!ownDoctor || appointment.doctorId?._id.toString() !== ownDoctor._id.toString()) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied. You can only update your own assigned appointments.',
+        });
+      }
+    }
+
     const expectedNextStatus = STATUS_TRANSITIONS[appointment.status];
     if (!expectedNextStatus) {
       return res.status(400).json({
@@ -187,6 +270,8 @@ const updateAppointmentStatus = async (req, res, next) => {
 module.exports = {
   bookAppointment,
   getMyAppointments,
+  getDoctorAppointments,
+  getAllAppointments,
   cancelAppointment,
   updateAppointmentStatus,
 };

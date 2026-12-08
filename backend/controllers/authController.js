@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Doctor = require('../models/Doctor');
 
 const register = async (req, res, next) => {
   try {
@@ -59,6 +60,13 @@ const login = async (req, res, next) => {
       });
     }
 
+    if (user.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been deactivated. Please contact clinic administration.',
+      });
+    }
+
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({
@@ -67,8 +75,24 @@ const login = async (req, res, next) => {
       });
     }
 
+    let doctorId = null;
+    if (user.role === 'doctor') {
+      const doctorProfile = await Doctor.findOne({ userId: user._id });
+      if (!doctorProfile) {
+        return res.status(403).json({
+          success: false,
+          message: 'No individual doctor profile is linked to this account.',
+        });
+      }
+      doctorId = doctorProfile._id.toString();
+    }
+
     const token = jwt.sign(
-      { id: user._id.toString(), role: user.role },
+      {
+        id: user._id.toString(),
+        role: user.role,
+        ...(doctorId ? { doctorId } : {}),
+      },
       process.env.JWT_SECRET,
       { expiresIn: '1h' }
     );
@@ -82,6 +106,7 @@ const login = async (req, res, next) => {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        ...(doctorId ? { doctorId } : {}),
       },
     });
   } catch (err) {
@@ -89,4 +114,16 @@ const login = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login };
+const getAllUsers = async (req, res, next) => {
+  try {
+    const users = await User.find().sort({ createdAt: -1 });
+    return res.status(200).json({
+      success: true,
+      users,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { register, login, getAllUsers };

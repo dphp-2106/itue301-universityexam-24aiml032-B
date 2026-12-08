@@ -14,7 +14,7 @@ const getDoctors = async (req, res, next) => {
       });
     }
 
-    const doctors = await Doctor.find().sort({ name: 1 }).lean();
+    const doctors = await Doctor.find({ isActive: { $ne: false } }).sort({ name: 1 }).lean();
     cache.set(DOCTORS_CACHE_KEY, doctors);
     res.set('X-Cache', 'MISS');
 
@@ -37,6 +37,16 @@ const toggleDoctorAvailability = async (req, res, next) => {
       });
     }
 
+    if (req.user.role === 'doctor') {
+      const ownDoctor = await Doctor.findOne({ userId: req.user.id });
+      if (!ownDoctor || ownDoctor._id.toString() !== doctor._id.toString()) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied. You can only manage your own availability.',
+        });
+      }
+    }
+
     doctor.isAvailable = !doctor.isAvailable;
     await doctor.save();
 
@@ -51,4 +61,26 @@ const toggleDoctorAvailability = async (req, res, next) => {
   }
 };
 
-module.exports = { getDoctors, toggleDoctorAvailability };
+const createDoctor = async (req, res, next) => {
+  try {
+    const { name, specialization, consultationFee, isAvailable = true } = req.body || {};
+
+    const doctor = await Doctor.create({
+      name,
+      specialization,
+      consultationFee,
+      isAvailable,
+    });
+
+    cache.del(DOCTORS_CACHE_KEY);
+
+    return res.status(201).json({
+      success: true,
+      doctor,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { getDoctors, toggleDoctorAvailability, createDoctor };
