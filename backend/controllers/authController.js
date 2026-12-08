@@ -106,7 +106,63 @@ const login = async (req, res, next) => {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        createdAt: user.createdAt,
         ...(doctorId ? { doctorId } : {}),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getMe = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        createdAt: user.createdAt,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const updateMyProfile = async (req, res, next) => {
+  try {
+    const { name, phone } = req.body || {};
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    if (typeof name === 'string' && name.trim()) {
+      user.name = name.trim();
+    }
+    if (typeof phone === 'string' && phone.trim()) {
+      user.phone = phone.trim();
+    }
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        createdAt: user.createdAt,
       },
     });
   } catch (err) {
@@ -126,4 +182,10 @@ const getAllUsers = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login, getAllUsers };
+module.exports = {
+  register,
+  login,
+  getMe,
+  updateMyProfile,
+  getAllUsers,
+};

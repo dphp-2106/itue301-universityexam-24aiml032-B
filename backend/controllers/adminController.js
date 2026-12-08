@@ -270,34 +270,6 @@ const updateAdminDoctor = async (req, res, next) => {
   }
 };
 
-// PATCH /api/v1/admin/doctors/:id/reset-password
-const resetDoctorPassword = async (req, res, next) => {
-  try {
-    const { newPassword } = req.body || {};
-    if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: 'New password must be at least 6 characters.',
-      });
-    }
-
-    const doctor = await Doctor.findById(req.params.id);
-    if (!doctor || !doctor.userId) {
-      return res.status(404).json({ success: false, message: 'Doctor user account not found.' });
-    }
-
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await User.findByIdAndUpdate(doctor.userId, { password: hashedPassword });
-
-    return res.status(200).json({
-      success: true,
-      message: `Password reset successfully for ${doctor.name}.`,
-    });
-  } catch (err) {
-    next(err);
-  }
-};
-
 // GET /api/v1/admin/doctors/:id/appointments
 const getDoctorAppointments = async (req, res, next) => {
   try {
@@ -578,35 +550,6 @@ const updateAdminProfile = async (req, res, next) => {
   }
 };
 
-const changeAdminPassword = async (req, res, next) => {
-  try {
-    const { currentPassword, newPassword } = req.body || {};
-    if (!currentPassword || !newPassword || newPassword.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: 'Current password and a new password (min 6 chars) are required.',
-      });
-    }
-
-    const admin = await User.findById(req.user.id).select('+password');
-    if (!admin) {
-      return res.status(404).json({ success: false, message: 'Admin user not found.' });
-    }
-
-    const isMatch = await bcrypt.compare(currentPassword, admin.password);
-    if (!isMatch) {
-      return res.status(400).json({ success: false, message: 'Current password is incorrect.' });
-    }
-
-    admin.password = await bcrypt.hash(newPassword, 10);
-    await admin.save();
-
-    return res.status(200).json({ success: true, message: 'Password updated successfully.' });
-  } catch (err) {
-    next(err);
-  }
-};
-
 module.exports = {
   getDashboard,
   getPatients,
@@ -616,7 +559,6 @@ module.exports = {
   createAdminDoctor,
   getAdminDoctors,
   updateAdminDoctor,
-  resetDoctorPassword,
   getDoctorAppointments,
   deleteAdminDoctor,
   getAdminAppointments,
@@ -625,5 +567,4 @@ module.exports = {
   getSettings,
   updateSettings,
   updateAdminProfile,
-  changeAdminPassword,
 };

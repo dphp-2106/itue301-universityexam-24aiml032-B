@@ -10,7 +10,6 @@ const {
   createAdminDoctor,
   getAdminDoctors,
   updateAdminDoctor,
-  resetDoctorPassword,
   getDoctorAppointments,
   deleteAdminDoctor,
   getAdminAppointments,
@@ -19,7 +18,6 @@ const {
   getSettings,
   updateSettings,
   updateAdminProfile,
-  changeAdminPassword,
 } = require('../controllers/adminController');
 
 const router = express.Router();
@@ -37,7 +35,6 @@ router.delete('/patients/:id', deletePatient);
 router.get('/doctors', getAdminDoctors);
 router.post('/doctors', createAdminDoctor);
 router.patch('/doctors/:id', updateAdminDoctor);
-router.patch('/doctors/:id/reset-password', resetDoctorPassword);
 router.get('/doctors/:id/appointments', getDoctorAppointments);
 router.delete('/doctors/:id', deleteAdminDoctor);
 
@@ -49,6 +46,5 @@ router.get('/reports', getReports);
 router.get('/settings', getSettings);
 router.patch('/settings', updateSettings);
 router.patch('/profile', updateAdminProfile);
-router.patch('/change-password', changeAdminPassword);
 
 module.exports = router;
