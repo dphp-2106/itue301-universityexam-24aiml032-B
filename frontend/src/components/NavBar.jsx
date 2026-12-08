@@ -13,7 +13,17 @@ export default function NavBar() {
   return (
     <header className="navbar">
       <div className="navbar__brand">
-        <Link to={token ? (role === 'doctor' ? '/doctor' : '/my-appointments') : '/'}>
+        <Link
+          to={
+            token
+              ? role === 'doctor'
+                ? '/doctor'
+                : role === 'admin'
+                  ? '/admin'
+                  : '/my-appointments'
+              : '/'
+          }
+        >
           MediSlot
         </Link>
       </div>
@@ -28,11 +38,8 @@ export default function NavBar() {
         {token && role === 'doctor' && (
           <Link to="/doctor">Doctor Panel</Link>
         )}
-        {token && role !== 'patient' && role !== 'doctor' && (
-          <>
-            <Link to="/book">Book Appointment</Link>
-            <Link to="/my-appointments">My Appointments</Link>
-          </>
+        {token && role === 'admin' && (
+          <Link to="/admin">Admin Panel</Link>
         )}
         {token && (
           <div className="navbar__user">

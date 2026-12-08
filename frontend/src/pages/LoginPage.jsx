@@ -53,6 +53,8 @@ export default function LoginPage() {
       login(data.user, data.token);
       if (data.user.role === 'doctor') {
         navigate('/doctor');
+      } else if (data.user.role === 'admin') {
+        navigate('/admin');
       } else {
         navigate('/my-appointments');
       }

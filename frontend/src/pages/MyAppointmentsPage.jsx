@@ -21,6 +21,10 @@ export default function MyAppointmentsPage() {
       navigate('/doctor', { replace: true });
       return;
     }
+    if (role === 'admin') {
+      navigate('/admin', { replace: true });
+      return;
+    }
 
     const fetchAppointments = async () => {
       setLoading(true);
